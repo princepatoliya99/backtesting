@@ -163,6 +163,10 @@ only trust a pair that also works on data it was not selected on
 would add with more time, along with slippage modelling and a wider
 stock universe.
 
+## With more time
+
+All main tasks and bonus B3 are done; with more time I would add walk-forward out-of-sample testing, slippage modelling and a wider stock universe (bonuses B1 live data and B2 second strategy were not attempted).
+
 ## Web interface (optional)
 
 ```bash
