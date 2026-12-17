@@ -5,6 +5,20 @@ broker CSV, runs a 20/50-day simple moving average (SMA) crossover
 strategy independently on each stock, and writes a trade log, equity
 curve, chart and metrics report.
 
+## The question
+
+> We trade US stocks. Would a simple moving-average crossover
+> (20-day fast SMA, 50-day slow SMA) have made money on these
+> 3 stocks over the last 3 years — and can I re-run it later with
+> different parameters (fast/slow SMA periods, starting capital,
+> and so on)?
+
+Short answer: mostly no. It made money only on MSFT (+7.78%), lost
+less than buy-and-hold on AAPL (-23.67% vs -30.42%), and missed
+GOOGL's rise (-1.17% vs +13.91% buy-and-hold). Full numbers and
+reasoning are in the Results summary below, and every parameter is
+configurable from the one command in How to run.
+
 ## Setup
 
 - Python 3.10 or newer.
