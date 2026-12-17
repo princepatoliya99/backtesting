@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMA Crossover Backtest — Dashboard</title>
+<meta name="description" content="Interactive SMA crossover backtest for AAPL, GOOGL and MSFT. Signal at close, trade at next open.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M3 17l5-6 4 3 6-8" stroke="url(#g)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".45"/><defs><linearGradient id="g" x1="0" x2="24"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs></svg>
+    </div>
+    <div>
+      <h1>SMA Crossover Backtest</h1>
+      <p>Signal at the close &rarr; trade at the next open &middot; no look-ahead</p>
+    </div>
+  </div>
+  <div class="topActions">
+    <span id="rangeBadge" class="badge">loading data&hellip;</span>
+    <button id="themeToggle" type="button" class="iconBtn" aria-label="Toggle light or dark theme">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- Controls -->
+  <section class="panel controls" aria-label="Backtest settings">
+    <div class="controlHead">
+      <h2>Strategy settings</h2>
+      <div class="presets" role="group" aria-label="Window presets">
+        <button type="button" data-preset="10,30">10 / 30</button>
+        <button type="button" data-preset="20,50" class="active">20 / 50</button>
+        <button type="button" data-preset="15,50">15 / 50</button>
+        <button type="button" data-preset="50,200">50 / 200</button>
+      </div>
+    </div>
+
+    <div class="stockTabs" id="stockTabs" role="tablist" aria-label="Choose stock"></div>
+
+    <div class="sliders">
+      <div class="sliderBlock">
+        <label for="fastRange">Fast SMA <output id="fastOut" for="fastRange">20 days</output></label>
+        <input id="fastRange" type="range" min="2" max="100" step="1" value="20">
+        <input id="fast" type="number" min="1" max="250" value="20" aria-label="Fast SMA days">
+      </div>
+      <div class="sliderBlock">
+        <label for="slowRange">Slow SMA <output id="slowOut" for="slowRange">50 days</output></label>
+        <input id="slowRange" type="range" min="3" max="250" step="1" value="50">
+        <input id="slow" type="number" min="2" max="400" value="50" aria-label="Slow SMA days">
+      </div>
+      <div class="sliderBlock">
+        <label for="capitalRange">Capital per stock <output id="capitalOut" for="capitalRange">$100,000</output></label>
+        <input id="capitalRange" type="range" min="10000" max="500000" step="5000" value="100000">
+        <input id="capital" type="number" min="1" step="any" value="100000" aria-label="Capital in USD">
+      </div>
+      <div class="sliderBlock">
+        <label for="costRange">Cost per trade <output id="costOut" for="costRange">0.10%</output></label>
+        <input id="costRange" type="range" min="0" max="0.005" step="0.00025" value="0.001">
+        <input id="cost" type="number" min="0" max="0.99" step="0.0005" value="0.001" aria-label="Cost as fraction, 0.001 equals 0.1 percent">
+      </div>
+    </div>
+
+    <div class="controlFoot">
+      <p id="validation" class="validation" role="alert" hidden></p>
+      <p class="hint">Drag a slider &mdash; results update live. Same Python engine as the CLI.</p>
+      <button id="run" type="button" class="primaryBtn">Run backtest</button>
+    </div>
+  </section>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+  <div id="error" class="errorBox" role="alert" hidden></div>
+
+  <!-- All-stock comparison -->
+  <section aria-label="All stocks compared">
+    <div class="sectionHead"><h2>All stocks, same settings</h2><span>click a card to inspect it</span></div>
+    <div id="compare" class="compareGrid"></div>
+  </section>
+
+  <!-- Metrics -->
+  <section aria-label="Performance metrics">
+    <div class="sectionHead"><h2 id="metricsTitle">Performance</h2><span id="verdict" class="verdict"></span></div>
+    <div id="metrics" class="metricsGrid"></div>
+  </section>
+
+  <!-- Charts -->
+  <section class="panel" aria-label="Price chart">
+    <div class="sectionHead"><h2>Price, SMAs &amp; trades</h2><span class="legendHint">▲ buy &nbsp;◆ sell</span></div>
+    <div class="chart"><canvas id="priceChart" aria-label="Price chart with moving averages and trade markers"></canvas></div>
+  </section>
+
+  <div class="chartRow">
+    <section class="panel" aria-label="Equity chart">
+      <div class="sectionHead"><h2>Equity vs buy-and-hold</h2></div>
+      <div class="chart"><canvas id="equityChart" aria-label="Equity curve chart"></canvas></div>
+    </section>
+    <section class="panel" aria-label="Drawdown chart">
+      <div class="sectionHead"><h2>Drawdown</h2><span id="ddNote"></span></div>
+      <div class="chart"><canvas id="drawdownChart" aria-label="Drawdown chart"></canvas></div>
+    </section>
+  </div>
+
+  <!-- Trades -->
+  <section class="panel" aria-label="Trades">
+    <div class="sectionHead">
+      <h2>Trades</h2>
+      <div class="tradeTools">
+        <div class="seg" role="group" aria-label="Filter trades">
+          <button type="button" data-filter="all" class="active">All</button>
+          <button type="button" data-filter="win">Wins</button>
+          <button type="button" data-filter="loss">Losses</button>
+        </div>
+        <button id="downloadCsv" type="button" class="ghostBtn">Download CSV</button>
+        <button id="downloadJson" type="button" class="ghostBtn">Report JSON</button>
+      </div>
+    </div>
+    <div id="emptyTrades" class="empty" hidden>
+      <strong>No trades for these settings.</strong>
+      <span>Try smaller fast/slow windows &mdash; the SMAs never crossed, or the warm-up ate the whole period.</span>
+    </div>
+    <div class="tableWrap">
+      <table id="tradesTable">
+        <thead><tr>
+          <th><button type="button" data-sort="entry_date">Entry</button></th>
+          <th><button type="button" data-sort="entry_price">Entry $</button></th>
+          <th><button type="button" data-sort="exit_date">Exit</button></th>
+          <th><button type="button" data-sort="exit_price">Exit $</button></th>
+          <th><button type="button" data-sort="shares">Shares</button></th>
+          <th><button type="button" data-sort="pnl">P&amp;L</button></th>
+          <th class="barCol">Return</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="chartRow">
+    <!-- Cleaning -->
+    <section class="panel" aria-label="Data cleaning report">
+      <div class="sectionHead"><h2>Data cleaning</h2><span>messy broker CSV &rarr; clean</span></div>
+      <div id="cleaning"></div>
+    </section>
+
+    <!-- Sweep -->
+    <section class="panel" aria-label="Parameter sweep">
+      <div class="sectionHead"><h2>Parameter sweep</h2><span>Sharpe by fast / slow</span></div>
+      <p class="warning">Best pair on past data is probably overfitted &mdash; click any cell to try that pair.</p>
+      <button id="runSweep" type="button" class="ghostBtn">Re-run sweep</button>
+      <div id="heatmap" class="tableWrap heatWrap"></div>
+      <p id="sweepNote" class="sweepNote"></p>
+    </section>
+  </div>
+
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
